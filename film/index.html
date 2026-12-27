@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>岁岁显影 · 年度胶片集</title>
+    <link rel="stylesheet" href="./css/style.css?v=w41" />
+    <script type="importmap">
+      {
+        "imports": {
+          "@mediapipe/tasks-vision": "../vendor/mediapipe/vision_bundle.mjs"
+        }
+      }
+    </script>
+  </head>
+  <body data-export-name="春日胶卷-年终小电影">
+    <div class="app">
+      <header class="hero">
+        <h1>岁岁显影，自有回甘</h1>
+        <p class="sub">上传照片做成卡片，再全屏放映你的年度胶片集</p>
+      </header>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>① 上传照片，做成卡片<small>共 <span id="cardCount">0</span> 张</small></h2>
+          <button type="button" class="help-btn" id="styleHelpBtn">想要更精美的卡片？<b>?</b></button>
+        </div>
+
+        <div class="style-help" id="styleHelp" hidden>
+          <p class="style-help-text">
+            原图就能直接放映。想要更有质感的卡片，可以选一种风格，用<strong>豆包、元宝、ChatGPT</strong>等 AI 软件，把照片转换成对应风格，再上传回来。
+            点击图片下方即可复制对应风格的参考提示词，到 AI 软件里粘贴后，附上你想要修改的照片。
+          </p>
+          <div class="style-samples" id="styleGrid"></div>
+          <textarea class="prompt-fallback" id="promptFallback" hidden></textarea>
+        </div>
+
+        <label class="dropzone" id="dropOriginal">
+          <strong>上传原图 · 点击或拖入照片</strong>
+          <span>可一次多选，上传后可拖动卡片调整顺序；AI 生成好的风格卡片也可以直接传</span>
+          <input id="fileOriginal" type="file" accept="image/*" multiple />
+        </label>
+
+        <div class="panel-head" style="margin: 24px 0 12px">
+          <p class="label" style="margin: 0">卡片预览 · 拖动卡片调整顺序 · 每张可选填一句话</p>
+          <div>
+            <button type="button" class="demo-btn" id="demoBtn">✨ 用示例照片试试</button>
+            <button type="button" class="ghost" id="clearBtn">清空</button>
+          </div>
+        </div>
+        <div class="card-grid" id="cardGrid"></div>
+        <p class="card-empty" id="cardEmpty">还没有卡片。上传几张照片，或者先用示例照片体验一下。</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>② 放映年度胶片集</h2>
+        </div>
+        <div class="make">
+          <div class="subtitle-row">
+            <label class="slogan-field">
+              <span class="field-name">片头字幕</span>
+              <input id="slogan" type="text" maxlength="24" value="岁岁显影，自有回甘" placeholder="写一句这一年的标题" />
+              <span class="edit-tip">✎ 可修改</span>
+            </label>
+            <label class="slogan-field">
+              <span class="field-name">片尾字幕</span>
+              <input id="closing" type="text" maxlength="24" value="新岁启封，前路自有光芒✨" placeholder="写一句送给新一年的话" />
+              <span class="edit-tip">✎ 可修改</span>
+            </label>
+          </div>
+          <button type="button" class="primary" id="playBtn" disabled>▶ 开始放映 · 全屏</button>
+          <button type="button" id="recordBtn" disabled>⤓ 直接导出视频</button>
+        </div>
+        <p class="make-note">
+          放映时可以用鼠标、键盘或手势操作，按 <b>Esc</b> 退出。<br />
+          想用手势：放映中点底部的「开启手势」，浏览器询问时选择<b>允许使用摄像头</b>（摄像头画面只在你自己的电脑上识别，不录像、不上传）。开启手势后会先停在片头等你，用手指依次比出 3、2、1 就开始放映；之后用手一张张控制。手离摄像头约一臂远、光线亮一些，动作稍慢更容易识别。
+        </p>
+        <div class="guide">
+          <p><span>3️⃣</span>手指依次比 3、2、1 · 开始放映</p>
+          <p><span>☝️</span>伸出食指左右挥一下 · 翻到下一张</p>
+          <p><span>✊</span>握拳 · 放大这一张</p>
+          <p><span>🖐️</span>张开手掌 · 放回胶片</p>
+          <p><span>🙌</span>双手张开 · 在 2027 画面放烟花</p>
+        </div>
+      </section>
+
+      <footer>你上传的照片只在你自己电脑的浏览器里处理，不会上传到任何服务器，作者也看不到。</footer>
+    </div>
+
+    <div class="theater" id="theater" hidden>
+      <canvas id="stage" width="1920" height="1080"></canvas>
+      <div class="leak"></div>
+      <p class="theater-hint" id="theaterHint">空格 重播 · ← → 翻片 · 双击 展开 / 总览 · M 音乐 · Esc 退出</p>
+      <div class="rec-badge" id="recBadge" hidden>● 录制中</div>
+      <div class="gesture-chip" id="gestureChip">
+        <video id="cam" playsinline muted hidden></video>
+        <canvas id="camMask" class="cam-mask" width="256" height="192" hidden></canvas>
+        <span class="symbol" id="camSymbol">🖱</span>
+        <span id="camLabel">拖动翻片 · 双击展开</span>
+      </div>
+      <div class="theater-bar" id="theaterBar">
+        <button type="button" data-act="replay">↻ 重播</button>
+        <button type="button" data-act="music" id="musicBtn">🔊 音乐：开</button>
+        <button type="button" data-act="gesture" id="gestureBtn">✋ 开启手势</button>
+        <button type="button" data-act="export" id="exportBtn">⤓ 导出视频</button>
+        <span class="sep"></span>
+        <button type="button" data-act="close">✕ 退出</button>
+      </div>
+    </div>
+
+    <div class="contact" id="contact">
+      <span class="contact-tip">需要定制？</span>
+      <button type="button" class="contact-btn" id="contactBtn" aria-label="需要定制">?</button>
+      <div class="contact-pop" id="contactPop" hidden>
+        <p class="contact-title">需要定制？</p>
+        <p class="contact-sub">专属风格、定制胶片影集，或者有使用建议，都欢迎来找我！</p>
+        <img class="contact-qr" id="contactQr" src="../contact/xhs-card.jpg" alt="小红书 AI产品_Lucky 名片二维码" />
+        <p class="contact-qr-empty" id="contactQrEmpty" hidden>二维码即将放上</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+    <script type="module" src="./js/app.js?v=w41"></script>
+  </body>
+</html>
